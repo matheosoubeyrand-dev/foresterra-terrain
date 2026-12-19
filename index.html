@@ -177,6 +177,24 @@ window.FT_PWA = true;
   function frDate(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (d || ''); }
   function online() { return navigator.onLine !== false; }
 
+  /* petit bruit à chaque arbre compté (aigu = ajout, grave = retrait), désactivable */
+  var SON = true, actx = null;
+  try { SON = localStorage.getItem('ft_son') !== '0'; } catch (e) {}
+  function bip(moins) {
+    if (!SON) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var t0 = actx.currentTime, osc = actx.createOscillator(), vol = actx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(moins ? 440 : 1250, t0);
+      if (moins) osc.frequency.exponentialRampToValueAtTime(260, t0 + 0.13);
+      vol.gain.setValueAtTime(0.0001, t0); vol.gain.exponentialRampToValueAtTime(0.6, t0 + 0.005);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t0 + (moins ? 0.17 : 0.09));
+      osc.connect(vol); vol.connect(actx.destination); osc.start(t0); osc.stop(t0 + 0.2);
+    } catch (e) {}
+  }
+  window.toggleSon = function () { SON = !SON; try { localStorage.setItem('ft_son', SON ? '1' : '0'); } catch (e) {} if (SON) bip(); drawList(); };
+
   /* stockage sur le téléphone (IndexedDB, à défaut localStorage, à défaut mémoire) */
   var mem = {}, idb = null;
   function idbOpen(cb) {
@@ -369,7 +387,7 @@ window.FT_PWA = true;
       '<div class="grid ' + (minus ? 'minus' : '') + '">' + CLASSES.map(function (k) {
         return '<button class="cls ' + (c[k] ? 'has' : '') + '" data-k="' + k + '"><span class="d">' + k + '</span><span class="n">' + (c[k] || 0) + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="toolbar"><button onclick="undo()">↶ Annuler</button><button class="toggle ' + (minus ? 'on' : '') + '" onclick="minus=!minus;drawList()">− Retirer</button></div></div>' +
+      '<div class="toolbar"><button onclick="undo()">↶ Annuler</button><button onclick="toggleSon()">' + (SON ? '🔊 Son' : '🔇 Muet') + '</button><button class="toggle ' + (minus ? 'on' : '') + '" onclick="minus=!minus;drawList()">− Retirer</button></div></div>' +
       '<div class="card"><h4 style="margin:2px 0 6px">Récapitulatif</h4>' + recap(l) + '<div class="btns"><button onclick="shareList()">Partager</button><button class="primary" onclick="sendAll(true)">Envoyer au bureau</button></div>' +
       '<button onclick="delList()" style="color:var(--err)">Supprimer cette liste</button></div>';
     $('v-comp').innerHTML = h;
@@ -381,6 +399,7 @@ window.FT_PWA = true;
     var l = cur; l.counts[ess] = l.counts[ess] || {};
     var d = minus ? -1 : 1;
     if (d < 0 && !(l.counts[ess][k] > 0)) return;
+    bip(d < 0);
     l.counts[ess][k] = (l.counts[ess][k] || 0) + d; l.hist.push([ess, k, d]); if (l.hist.length > 500) l.hist.shift();
     l.updated = new Date().toISOString(); saveLists();
     b.querySelector('.n').textContent = l.counts[ess][k]; b.className = 'cls' + (l.counts[ess][k] ? ' has' : '') + ' flash';
@@ -393,6 +412,7 @@ window.FT_PWA = true;
   window.addE = function () { var e = (prompt('Nouvelle essence') || '').trim(); if (!e) return; if (cur.ess.indexOf(e) < 0) cur.ess.push(e); ess = e; saveLists(); drawList(); };
   window.undo = function () {
     var x = cur.hist.pop(); if (!x) return;
+    bip(true);
     cur.counts[x[0]][x[1]] = (cur.counts[x[0]][x[1]] || 0) - x[2]; ess = x[0];
     cur.updated = new Date().toISOString(); saveLists(); drawList();
   };

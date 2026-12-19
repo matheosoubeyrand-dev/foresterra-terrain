@@ -1,5 +1,5 @@
 /* FORESTERRA Terrain – mise en mémoire de l'appli : elle s'ouvre instantanément, même sans réseau. */
-var V = 'foresterra-5184e4c981';
+var V = 'foresterra-7918546a77';
 var FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS); }).then(function () { return self.skipWaiting(); }));

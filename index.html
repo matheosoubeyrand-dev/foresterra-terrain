@@ -180,11 +180,17 @@ window.FT_PWA = true;
   /* petit bruit à chaque arbre compté (aigu = ajout, grave = retrait), désactivable */
   var SON = true, actx = null;
   try { SON = localStorage.getItem('ft_son') !== '0'; } catch (e) {}
+  /* iPhone : « playback » = le son passe même quand le téléphone est en mode silencieux */
+  function audioPret() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); } catch (e) {}
+    return actx;
+  }
+  document.addEventListener('touchstart', function () { if (SON) audioPret(); }, { passive: true });
   function bip(moins) {
     if (!SON) return;
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
+      audioPret();
       var t0 = actx.currentTime, osc = actx.createOscillator(), vol = actx.createGain();
       osc.type = 'sine'; osc.frequency.setValueAtTime(moins ? 440 : 1250, t0);
       if (moins) osc.frequency.exponentialRampToValueAtTime(260, t0 + 0.13);
@@ -347,6 +353,7 @@ window.FT_PWA = true;
         '<div class="muted">' + frDate(l.created) + ' · ' + Object.keys(l.counts).filter(function (e) { return total(l, e); }).map(function (e) { return esc(e) + ' ' + total(l, e); }).join(', ') +
         '</div><div class="muted">' + (l.updated > (l.sent || '') ? '⏳ à envoyer au bureau' : '✓ envoyé au bureau') + '</div></div>';
     }).join('') || '<div class="muted">Aucune liste. Créez-en une par parcelle.</div>';
+    h += '<div class="muted" style="text-align:center;margin-top:14px">Version de l’appli : 19/12 – son v2</div>';
     $('v-comp').innerHTML = h;
   }
   window.newComptage = function (idx) {
